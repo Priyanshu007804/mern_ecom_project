@@ -1,4 +1,4 @@
-const backendDomain = "https://mern-ecom-backend-2plb.onrender.com"
+const backendDomain = import.meta.env.VITE_BACKEND_URL ?? ""
  const SummaryApi= {
     signUp:{
         url: `${backendDomain}/api/signup`,
