@@ -1,16 +1,65 @@
-# React + Vite
+# Zenith E-Commerce — Frontend & Ingress (Kubernetes)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite storefront for the **Zenith MERN E-Commerce** platform, containerized with Docker and deployed on **Kubernetes** behind an **NGINX Ingress** controller.
 
-Currently, two official plugins are available:
+> **Backend & Database Repository:** [Priyanshu007804/mern_ecom_backend](https://github.com/Priyanshu007804/mern_ecom_backend)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
 
-## React Compiler
+## Architecture
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```text
+               [ Browser: http://localhost ]
+                             │
+                             ▼
+               ┌───────────────────────────┐
+               │   NGINX Ingress (Port 80) │
+               └───────┬───────────┬───────┘
+             path: /   │           │  path: /api
+                       ▼           ▼
+          [frontend-service]   [backend-service]
+           (ClusterIP:5173)     (ClusterIP:5000)
+                       │
+                       ▼
+          [frontend-deployment (2 Replicas)]
+           └── Liveness & Readiness Probes (HTTP GET / :5173)
+```
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Kubernetes Features Implemented
+
+* **High Availability Deployment:** `frontend.yml` runs 2 replicas of the React/Vite container behind `frontend-service` (`ClusterIP:5173`) with resource `requests`/`limits` and `livenessProbe`/`readinessProbe`.
+* **Path-Based Ingress Routing:** `ingress.yml` routes `/` to `frontend-service:5173` and `/api` to `backend-service:5000` under a single entry point, eliminating CORS issues and manual port-forwarding.
+* **Environment-Agnostic API Config:** `src/common/index.js` uses `import.meta.env.VITE_BACKEND_URL ?? ""` so relative `/api/...` routes work seamlessly behind Ingress while supporting custom backend URLs in local dev.
+
+---
+
+## Docker Image
+
+```bash
+docker build -t priyanshu107/mern-ecom-app:v2 .
+docker push priyanshu107/mern-ecom-app:v2
+```
+
+---
+
+## Deploy to Kubernetes
+
+> **Prerequisite:** Deploy the backend & MongoDB stack from [mern_ecom_backend](https://github.com/Priyanshu007804/mern_ecom_backend) and ensure an NGINX Ingress Controller is installed in your cluster.
+
+```bash
+# 1. Create namespace (if not already created)
+kubectl apply -f namespace.yml
+
+# 2. Deploy Frontend Deployment & ClusterIP Service
+kubectl apply -f frontend.yml
+
+# 3. Apply Ingress routing rules (/ -> frontend, /api -> backend)
+kubectl apply -f ingress.yml
+
+# 4. Verify pods and ingress
+kubectl get pods,svc,ingress -n ecommerce-dev
+```
+
+Once ready, open **`http://localhost`** in your browser.

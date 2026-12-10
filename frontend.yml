@@ -26,20 +26,24 @@ spec:
             cpu: 100m
             memory: 128Mi
           limits:
-            cpu: 250m
-            memory: 256Mi
+            cpu: 500m
+            memory: 512Mi
         livenessProbe:
           httpGet:
             path: /
             port: 5173
-          initialDelaySeconds: 15
+          initialDelaySeconds: 20
           periodSeconds: 20
+          timeoutSeconds: 5
+          failureThreshold: 5
         readinessProbe:
           httpGet:
             path: /
             port: 5173
-          initialDelaySeconds: 5
+          initialDelaySeconds: 10
           periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 5
 
 ---
 apiVersion: v1
